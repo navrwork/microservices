@@ -10,8 +10,8 @@ The application selects the `SyncClientApi` bean with the
 http.clients.sync-client=restclient
 ```
 
-`JsonPlaceholderRestClient` is registered only when that property has the value
-`restclient`; `JsonPlaceholderRestTemplate` is selected with `resttemplate`. Each
+`JdkHttpClientAdapter` is selected with `jdk`, `RestClientAdapter` with
+`restclient`, and `RestTemplateAdapter` with `resttemplate`. Each
 implementation declares its own condition. For example:
 
 ```java
@@ -19,9 +19,9 @@ implementation declares its own condition. For example:
 @ConditionalOnProperty(
     prefix = "http.clients",
     name = "sync-client",
-    havingValue = "restclient"
+    havingValue = "jdk"
 )
-public class JsonPlaceholderRestClient implements SyncClientApi {
+public class JdkHttpClientAdapter implements SyncClientApi {
     // ...
 }
 ```
@@ -36,18 +36,18 @@ Implement `SyncClientApi` and give the implementation its own property value:
 
 ```java
 @Component
-@ConditionalOnProperty(prefix = "http.clients", name = "sync-client", havingValue = "jdk")
-public class JdkClient implements SyncClientApi {
+@ConditionalOnProperty(prefix = "http.clients", name = "sync-client", havingValue = "example")
+public class ExampleSyncClient implements SyncClientApi {
     // ...
 }
 ```
 
-Set `http.clients.sync-client=jdk` to select it. The currently available values are
-`restclient` and `resttemplate`. Only one implementation should match the
-configured value. If the property is missing or does not match an implementation,
-no `SyncClientApi` bean is registered and the application fails to start because
-the controller requires one. If multiple implementations use the same matching
-value, Spring finds multiple candidates and cannot choose one for the controller.
+The currently available values are `jdk`, `restclient`, and `resttemplate`.
+Only one implementation should match the configured value. If the property is
+missing or does not match an implementation, no `SyncClientApi` bean is
+registered and the application fails to start because the controller requires
+one. If multiple implementations use the same matching value, Spring finds
+multiple candidates and cannot choose one for the controller.
 
 The value can also be overridden at launch:
 

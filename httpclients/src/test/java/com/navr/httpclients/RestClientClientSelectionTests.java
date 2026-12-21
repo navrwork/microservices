@@ -1,7 +1,7 @@
 package com.navr.httpclients;
 
 import com.navr.httpclients.clients.SyncClientApi;
-import com.navr.httpclients.clients.restclient.JsonPlaceholderRestClient;
+import com.navr.httpclients.clients.restclient.RestClientAdapter;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -16,6 +16,6 @@ class RestClientClientSelectionTests {
 
 	@Test
 	void selectsRestClientImplementation() {
-		assertInstanceOf(JsonPlaceholderRestClient.class, clientApi);
+		assertInstanceOf(RestClientAdapter.class, clientApi);
 	}
 }

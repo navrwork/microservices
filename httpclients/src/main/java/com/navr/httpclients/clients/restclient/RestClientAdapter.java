@@ -16,7 +16,7 @@ import java.util.List;
  */
 @Component
 @ConditionalOnProperty(prefix = "http.clients", name = "sync-client", havingValue = "restclient")
-public class JsonPlaceholderRestClient implements SyncClientApi {
+public class RestClientAdapter implements SyncClientApi {
 
 	private final RestClient restClient;
 
@@ -25,7 +25,7 @@ public class JsonPlaceholderRestClient implements SyncClientApi {
 	 *
 	 * @param baseUrl base URL configured by {@code clients.jsonplaceholder.base-url}
 	 */
-	public JsonPlaceholderRestClient(@Value("${clients.jsonplaceholder.base-url}") String baseUrl) {
+	public RestClientAdapter(@Value("${clients.jsonplaceholder.base-url}") String baseUrl) {
 		this.restClient = RestClient.builder().baseUrl(baseUrl).build();
 	}
 
