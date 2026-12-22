@@ -1,6 +1,7 @@
 package com.navr.httpclients.controller;
 
 import com.navr.httpclients.clients.SyncClientApi;
+import com.navr.httpclients.dto.PostDetailDto;
 import com.navr.httpclients.dto.PostDto;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -40,6 +41,17 @@ public class HttpClientDemoController {
 	@GetMapping("/{postId}")
 	public PostDto getPost(@PathVariable int postId) {
 		return clientApi.getPost(postId);
+	}
+
+	/**
+	 * Retrieves a post detail view with formatted date and numeric fields.
+	 *
+	 * @param postId identifier of the post to retrieve
+	 * @return post detail with Jackson-formatted additional fields
+	 */
+	@GetMapping("/detail/{postId}")
+	public PostDetailDto getPostDetail(@PathVariable int postId) {
+		return PostDetailDto.from(clientApi.getPost(postId));
 	}
 
 	/**

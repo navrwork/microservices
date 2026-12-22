@@ -1,14 +1,11 @@
 package com.navr.httpclients.clients.jdk;
 
 import com.navr.httpclients.clients.SyncClientApi;
+import com.navr.httpclients.clients.formatter.PayloadFormatter;
 import com.navr.httpclients.dto.PostDto;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
-import tools.jackson.core.JacksonException;
-import tools.jackson.core.type.TypeReference;
-import tools.jackson.databind.ObjectMapper;
-
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -25,38 +22,32 @@ public class JdkHttpClientAdapter implements SyncClientApi {
 
 	private final HttpClient httpClient;
 	private final URI baseUri;
-	private final ObjectMapper objectMapper;
+	private final PayloadFormatter payloadFormatter;
 
 	/**
 	 * Creates the client using the configured JSONPlaceholder base URL.
 	 *
 	 * @param baseUrl base URL configured by {@code clients.jsonplaceholder.base-url}
-	 * @param objectMapper mapper used to encode and decode JSON
+	 * @param payloadFormatter formatter selected by {@code http.clients.format}
 	 */
 	public JdkHttpClientAdapter(
 			@Value("${clients.jsonplaceholder.base-url}") String baseUrl,
-			ObjectMapper objectMapper) {
+			PayloadFormatter payloadFormatter) {
 		this.httpClient = HttpClient.newHttpClient();
 		this.baseUri = URI.create(baseUrl.endsWith("/") ? baseUrl : baseUrl + "/");
-		this.objectMapper = objectMapper;
+		this.payloadFormatter = payloadFormatter;
 	}
 
 	/** {@inheritDoc} */
 	@Override
 	public PostDto getPost(int postId) {
-		return readPost(send(request("posts/" + postId).GET().build()));
+		return payloadFormatter.decode(send(request("posts/" + postId).GET().build()));
 	}
 
 	/** {@inheritDoc} */
 	@Override
 	public List<PostDto> getPosts() {
-		try {
-			String body = send(request("posts").GET().build());
-			return objectMapper.readValue(body, new TypeReference<>() {
-			});
-		} catch (JacksonException exception) {
-			throw new IllegalStateException("Could not deserialize posts response", exception);
-		}
+		return payloadFormatter.decodeList(send(request("posts").GET().build()));
 	}
 
 	/** {@inheritDoc} */
@@ -79,28 +70,16 @@ public class JdkHttpClientAdapter implements SyncClientApi {
 
 	private HttpRequest.Builder request(String path) {
 		return HttpRequest.newBuilder(baseUri.resolve(path))
-				.header("Accept", "application/json");
+				.header("Accept", payloadFormatter.mediaType().toString());
 	}
 
 	private PostDto sendPost(String path, String method, PostDto post) {
-		try {
-			String body = objectMapper.writeValueAsString(post);
-			HttpRequest request = request(path)
-					.header("Content-Type", "application/json")
-					.method(method, HttpRequest.BodyPublishers.ofString(body))
-					.build();
-			return readPost(send(request));
-		} catch (JacksonException exception) {
-			throw new IllegalStateException("Could not serialize post request", exception);
-		}
-	}
-
-	private PostDto readPost(String body) {
-		try {
-			return objectMapper.readValue(body, PostDto.class);
-		} catch (JacksonException exception) {
-			throw new IllegalStateException("Could not deserialize post response", exception);
-		}
+		String body = payloadFormatter.encode(post);
+		HttpRequest request = request(path)
+				.header("Content-Type", payloadFormatter.mediaType().toString())
+				.method(method, HttpRequest.BodyPublishers.ofString(body))
+				.build();
+		return payloadFormatter.decode(send(request));
 	}
 
 	private String send(HttpRequest request) {
